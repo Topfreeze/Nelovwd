@@ -1,0 +1,241 @@
+-- Loading Screen with Avatar (style: dark card, avatar circle, warning line, progress bar)
+-- Runs on your own client only. Run via your executor's script execution.
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- ===== CONFIG =====
+local MADE_BY_TEXT = "Made by You"
+local WARNING_TEXT = "PLEASE WAIT UNTIL LOADING COMPLETES TO RUN THE SCRIPT"
+local STATUSES = {
+    "Securing environmental pipeline...",
+    "Fetching assets...",
+    "Preparing modules...",
+    "Finalizing...",
+}
+local FOOTER_TEXT = "" -- e.g. "Join https://discord.gg/yourserver" â€” leave blank to hide
+local TOTAL_DURATION = 5 -- seconds
+local ACCENT_COLOR = Color3.fromRGB(70, 220, 130) -- green bar like reference
+-- ===================
+
+local existing = PlayerGui:FindFirstChild("AvatarLoadingScreen")
+if existing then existing:Destroy() end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AvatarLoadingScreen"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.DisplayOrder = 999
+screenGui.Parent = PlayerGui
+
+local background = Instance.new("Frame")
+background.Size = UDim2.new(1, 0, 1, 0)
+background.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+background.BackgroundTransparency = 0
+background.BorderSizePixel = 0
+background.Parent = screenGui
+
+-- Card
+local card = Instance.new("Frame")
+card.Size = UDim2.new(0, 440, 0, 300)
+card.Position = UDim2.new(0.5, -220, 0.5, -150)
+card.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
+card.BorderSizePixel = 0
+card.Parent = background
+
+local cardCorner = Instance.new("UICorner")
+cardCorner.CornerRadius = UDim.new(0, 10)
+cardCorner.Parent = card
+
+local cardStroke = Instance.new("UIStroke")
+cardStroke.Color = Color3.fromRGB(60, 140, 220)
+cardStroke.Thickness = 1.5
+cardStroke.Parent = card
+
+local madeBy = Instance.new("TextLabel")
+madeBy.Size = UDim2.new(1, -20, 0, 20)
+madeBy.Position = UDim2.new(0, 15, 0, 10)
+madeBy.BackgroundTransparency = 1
+madeBy.Text = MADE_BY_TEXT
+madeBy.TextColor3 = Color3.fromRGB(150, 150, 150)
+madeBy.Font = Enum.Font.Gotham
+madeBy.TextSize = 12
+madeBy.TextXAlignment = Enum.TextXAlignment.Left
+madeBy.Parent = card
+
+-- Avatar (uses the LocalPlayer's real headshot thumbnail)
+local avatarRing = Instance.new("Frame")
+avatarRing.Size = UDim2.new(0, 80, 0, 80)
+avatarRing.Position = UDim2.new(0.5, -40, 0, 40)
+avatarRing.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
+avatarRing.Parent = card
+
+local avatarRingCorner = Instance.new("UICorner")
+avatarRingCorner.CornerRadius = UDim.new(1, 0)
+avatarRingCorner.Parent = avatarRing
+
+local avatarRingStroke = Instance.new("UIStroke")
+avatarRingStroke.Color = Color3.fromRGB(70, 200, 150)
+avatarRingStroke.Thickness = 2
+avatarRingStroke.Parent = avatarRing
+
+local avatarImage = Instance.new("ImageLabel")
+avatarImage.Size = UDim2.new(1, -8, 1, -8)
+avatarImage.Position = UDim2.new(0, 4, 0, 4)
+avatarImage.BackgroundTransparency = 1
+avatarImage.Image = Players:GetUserThumbnailAsync(
+    LocalPlayer.UserId,
+    Enum.ThumbnailType.HeadShot,
+    Enum.ThumbnailSize.Size180x180
+)
+avatarImage.Parent = avatarRing
+
+local avatarImageCorner = Instance.new("UICorner")
+avatarImageCorner.CornerRadius = UDim.new(1, 0)
+avatarImageCorner.Parent = avatarImage
+
+-- Display name / username under avatar
+local nameLabel = Instance.new("TextLabel")
+nameLabel.Size = UDim2.new(1, -20, 0, 18)
+nameLabel.Position = UDim2.new(0, 10, 0, 122)
+nameLabel.BackgroundTransparency = 1
+nameLabel.Text = LocalPlayer.DisplayName
+nameLabel.TextColor3 = Color3.fromRGB(230, 230, 230)
+nameLabel.Font = Enum.Font.GothamBold
+nameLabel.TextSize = 14
+nameLabel.TextXAlignment = Enum.TextXAlignment.Center
+nameLabel.Parent = card
+
+local userLabel = Instance.new("TextLabel")
+userLabel.Size = UDim2.new(1, -20, 0, 16)
+userLabel.Position = UDim2.new(0, 10, 0, 140)
+userLabel.BackgroundTransparency = 1
+userLabel.Text = "@" .. LocalPlayer.Name
+userLabel.TextColor3 = Color3.fromRGB(140, 140, 140)
+userLabel.Font = Enum.Font.Gotham
+userLabel.TextSize = 12
+userLabel.TextXAlignment = Enum.TextXAlignment.Center
+userLabel.Parent = card
+
+-- Warning text
+local warning = Instance.new("TextLabel")
+warning.Size = UDim2.new(1, -20, 0, 20)
+warning.Position = UDim2.new(0, 10, 0, 168)
+warning.BackgroundTransparency = 1
+warning.Text = WARNING_TEXT
+warning.TextColor3 = Color3.fromRGB(255, 210, 60)
+warning.Font = Enum.Font.GothamBold
+warning.TextSize = 13
+warning.TextWrapped = true
+warning.TextXAlignment = Enum.TextXAlignment.Center
+warning.Parent = card
+
+-- Progress bar
+local barBack = Instance.new("Frame")
+barBack.Size = UDim2.new(1, -40, 0, 4)
+barBack.Position = UDim2.new(0, 20, 0, 205)
+barBack.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+barBack.BorderSizePixel = 0
+barBack.Parent = card
+
+local barBackCorner = Instance.new("UICorner")
+barBackCorner.CornerRadius = UDim.new(1, 0)
+barBackCorner.Parent = barBack
+
+local barFill = Instance.new("Frame")
+barFill.Size = UDim2.new(0, 0, 1, 0)
+barFill.BackgroundColor3 = ACCENT_COLOR
+barFill.BorderSizePixel = 0
+barFill.Parent = barBack
+
+local barFillCorner = Instance.new("UICorner")
+barFillCorner.CornerRadius = UDim.new(1, 0)
+barFillCorner.Parent = barFill
+
+-- Status text
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, -20, 0, 16)
+statusLabel.Position = UDim2.new(0, 10, 0, 217)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = STATUSES[1]
+statusLabel.TextColor3 = Color3.fromRGB(160, 160, 160)
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextSize = 12
+statusLabel.TextXAlignment = Enum.TextXAlignment.Center
+statusLabel.Parent = card
+
+local loadingWord = Instance.new("TextLabel")
+loadingWord.Size = UDim2.new(1, -20, 0, 16)
+loadingWord.Position = UDim2.new(0, 10, 0, 236)
+loadingWord.BackgroundTransparency = 1
+loadingWord.Text = "Loading..."
+loadingWord.TextColor3 = Color3.fromRGB(200, 200, 200)
+loadingWord.Font = Enum.Font.GothamBold
+loadingWord.TextSize = 13
+loadingWord.TextXAlignment = Enum.TextXAlignment.Center
+loadingWord.Parent = card
+
+local percentLabel = Instance.new("TextLabel")
+percentLabel.Size = UDim2.new(1, -20, 0, 16)
+percentLabel.Position = UDim2.new(0, 10, 0, 254)
+percentLabel.BackgroundTransparency = 1
+percentLabel.Text = "0%"
+percentLabel.TextColor3 = ACCENT_COLOR
+percentLabel.Font = Enum.Font.GothamBold
+percentLabel.TextSize = 13
+percentLabel.TextXAlignment = Enum.TextXAlignment.Center
+percentLabel.Parent = card
+
+local footer = Instance.new("TextLabel")
+footer.Size = UDim2.new(1, -20, 0, 16)
+footer.Position = UDim2.new(0, 10, 0, 275)
+footer.BackgroundTransparency = 1
+footer.Text = FOOTER_TEXT
+footer.TextColor3 = Color3.fromRGB(90, 150, 220)
+footer.Font = Enum.Font.Gotham
+footer.TextSize = 12
+footer.TextXAlignment = Enum.TextXAlignment.Center
+footer.Visible = FOOTER_TEXT ~= ""
+footer.Parent = card
+
+-- Animate
+task.spawn(function()
+    local steps = #STATUSES
+    local stepDuration = TOTAL_DURATION / steps
+
+    for i = 1, steps do
+        statusLabel.Text = STATUSES[i]
+        local targetPercent = i / steps
+
+        local tween = TweenService:Create(
+            barFill,
+            TweenInfo.new(stepDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            { Size = UDim2.new(targetPercent, 0, 1, 0) }
+        )
+        tween:Play()
+
+        local startPercent = (i - 1) / steps
+        local startTime = tick()
+        while tick() - startTime < stepDuration do
+            local alpha = (tick() - startTime) / stepDuration
+            local current = math.floor((startPercent + (targetPercent - startPercent) * alpha) * 100)
+            percentLabel.Text = current .. "%"
+            task.wait(0.03)
+        end
+    end
+
+    percentLabel.Text = "100%"
+    statusLabel.Text = "Complete!"
+    loadingWord.Text = "Done"
+    task.wait(0.6)
+
+    local fadeOut = TweenService:Create(background, TweenInfo.new(0.5), { BackgroundTransparency = 1 })
+    local cardFade = TweenService:Create(card, TweenInfo.new(0.5), { BackgroundTransparency = 1 })
+    fadeOut:Play()
+    cardFade:Play()
+
+    task.wait(0.5)
+    screenGui:Destroy()
+end)
